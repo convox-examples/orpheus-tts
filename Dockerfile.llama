@@ -1,0 +1,11 @@
+FROM ghcr.io/ggml-org/llama.cpp:server-cuda
+
+ENV MODEL_URL=https://huggingface.co/lex-au/Orpheus-3b-FT-Q8_0.gguf/resolve/main/Orpheus-3b-FT-Q8_0.gguf
+ENV MODEL_PATH=/models/Orpheus-3b-FT-Q8_0.gguf
+
+RUN mkdir -p /models
+
+EXPOSE 5006
+
+ENTRYPOINT []
+CMD if [ ! -f "$MODEL_PATH" ]; then curl -fSL -o "$MODEL_PATH" "$MODEL_URL"; fi && exec /app/llama-server --model "$MODEL_PATH" --n-gpu-layers -1 --ctx-size 8192 --n-predict 8192 --host 0.0.0.0 --port 5006

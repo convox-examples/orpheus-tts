@@ -1,0 +1,49 @@
+# Orpheus TTS 3B (Expressive Text-to-Speech)
+# GPU: 1x A10G (llama.cpp inference backend only)
+# Cold start: 8-15 min (4 GB model download on first boot + llama.cpp load)
+# OpenAI-compat: yes (port 5005, /v1/audio/speech)
+# Emotion tags: <laugh>, <chuckle>, <sigh>, <gasp>, <cough>, <sniffle>, <groan>, <yawn>
+# Architecture: FastAPI frontend (CPU) + llama.cpp inference backend (GPU)
+
+services:
+  api:
+    build: .
+    port: 5005
+    health: /v1/audio/voices
+    environment:
+      - ORPHEUS_API_URL=http://llama:5006/v1/completions
+      - ORPHEUS_API_TIMEOUT=120
+      - ORPHEUS_MAX_TOKENS=8192
+      - ORPHEUS_TEMPERATURE=0.6
+      - ORPHEUS_TOP_P=0.9
+    scale:
+      memory: 4096
+      cpu: 2048
+      min: 1
+      max: 5
+      autoscale:
+        cpu:
+          threshold: 70
+        memory:
+          threshold: 80
+
+  llama:
+    build:
+      path: .
+      manifest: Dockerfile.llama
+    port: 5006
+    health: /health
+    internal: true
+    scale:
+      gpu:
+        count: 1
+        vendor: nvidia
+      memory: 8192
+      cpu: 2048
+      min: 1
+      max: 3
+
+budget:
+  monthlyCapUsd: 200
+  alertThresholdPercent: 80
+  atCapAction: alert-only
